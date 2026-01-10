@@ -395,7 +395,7 @@ ACTION: ${action}${details ? '\nDETAILS: ' + details : ''}
       state.pattern = "";
     }
 
-    const silenceCommand = `silence ${channel}`;
+    const silenceCommand = `${channel} $ silence`;
     
     // Use GHCi if configured, otherwise write to file
     if (this.config.useGhci) {
