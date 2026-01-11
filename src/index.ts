@@ -219,6 +219,14 @@ ACTION: ${action}${details ? '\nDETAILS: ' + details : ''}
             },
           },
         },
+        {
+          name: "tidal_get_samples",
+          description: "Get list of available sample names from Dirt-Samples folder.",
+          inputSchema: {
+            type: "object",
+            properties: {},
+          },
+        },
       ],
     }));
 
@@ -274,6 +282,12 @@ ACTION: ${action}${details ? '\nDETAILS: ' + details : ''}
           case "tidal_get_history": {
             const result = await this.getHistory(args.limit as number | undefined);
             console.error(`[TOOL RESULT] tidal_get_history: Success`);
+            return result;
+          }
+
+          case "tidal_get_samples": {
+            const result = await this.getSamples();
+            console.error(`[TOOL RESULT] tidal_get_samples: Success`);
             return result;
           }
 
@@ -506,6 +520,54 @@ ACTION: ${action}${details ? '\nDETAILS: ' + details : ''}
         {
           type: "text",
           text: `Recent patterns:\n${historyText}`,
+        },
+      ],
+    };
+  }
+
+  private async getSamples() {
+    // Try common Dirt-Samples locations
+    const possiblePaths = [
+      process.env.DIRT_SAMPLES_PATH,
+      `${process.env.HOME}/Library/Application Support/SuperCollider/downloaded-quarks/Dirt-Samples`,
+      `${process.env.HOME}/.local/share/SuperCollider/downloaded-quarks/Dirt-Samples`,
+      `/usr/local/share/SuperCollider/downloaded-quarks/Dirt-Samples`,
+    ].filter(Boolean) as string[];
+
+    for (const samplesPath of possiblePaths) {
+      try {
+        const entries = await fs.readdir(samplesPath, { withFileTypes: true });
+        const sampleNames = entries
+          .filter(entry => entry.isDirectory())
+          .map(entry => entry.name)
+          .sort();
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                path: samplesPath,
+                count: sampleNames.length,
+                samples: sampleNames,
+              }),
+            },
+          ],
+        };
+      } catch {
+        // Try next path
+        continue;
+      }
+    }
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            error: "Dirt-Samples folder not found",
+            searchedPaths: possiblePaths,
+          }),
         },
       ],
     };
